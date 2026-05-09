@@ -127,9 +127,22 @@ func (m model) View() string {
 		pbar = " " + m.progress.ViewAs(m.percent) + " \n"
 	}
 	files := strconv.Itoa(m.copiedFiles) + "/" + strconv.Itoa(m.totalFiles)
+	totalLen := lipgloss.Width(currentFile) + lipgloss.Width(files)
+	if totalLen > m.totalWidth {
+		// Currently this is the only way, we need to calculate the text to find its width because of the formatting
+		currentFile = helpStyle.Render(
+			"Currently copying",
+			Truncate(m.currentFile.file, totalLen - m.totalWidth),
+			fmt.Sprintf("[%.f%% of %v]",
+				m.currentFile.progress,
+				formatByteValue(m.currentFile.fileSize),
+			),
+		)
+		totalLen = m.totalWidth
+	}
 	bytes := fixedWidth.Render(formatByteValue(m.copiedBytes)) + "/" + fixedWidth.Render(formatByteValue(m.totalBytes))
 	// return bytes + " " + m.progress.View() + " \n" +
-	return bytes + pbar + " " + JustifyText(m.totalWidth, currentFile, files) + " \n"
+	return bytes + pbar + " " + JustifyText(m.totalWidth, totalLen, currentFile, files) + " \n"
 	// + summary + "\n"
 }
 
@@ -139,16 +152,7 @@ func (m *model) UpdatePercent() tea.Cmd {
 	return nil
 }
 
-func JustifyText(width int, texts ...string) string {
-	totalLen := 0
-	for _, t := range texts {
-		totalLen += lipgloss.Width(t)
-	}
-	// logger.Debug("dims are", "width", width, "totalLen", totalLen)
-	if totalLen > width {
-		logger.Warn("Content too small for terminal width", "width", width, "totalLen", totalLen)
-		return lipgloss.JoinHorizontal(lipgloss.Left, texts...)
-	}
+func JustifyText(width int, totalLen int, texts ...string) string {
 	if len(texts) == 1 {
 		return texts[0] + strings.Repeat(" ", (width-totalLen))
 	}
@@ -157,4 +161,18 @@ func JustifyText(width int, texts ...string) string {
 	texts[0] += remainder
 	// logger.Debug("laying out", "len(texts)", len(texts), "gapSize", gapSize)
 	return strings.Join(texts, strings.Repeat(" ", gapSize))
+}
+
+
+// Truncate removes 'numToTrim' characters from the middle of the string
+func Truncate(text string, numToTrim int) string {
+	runes := []rune(text)
+	totalLength := len(runes)
+	if numToTrim <= 0 || numToTrim >= totalLength {
+		logger.Fatal("Truncate called with bad numToTrim.", "numToTrim", numToTrim, "len(text)", len(text))
+	}
+	// 3 for the ellipsis
+	keepCount := totalLength - 3 - numToTrim
+	leftKeep := keepCount / 2
+	return string(runes[:leftKeep]) + "..." + string(runes[totalLength - (keepCount - leftKeep):])
 }
