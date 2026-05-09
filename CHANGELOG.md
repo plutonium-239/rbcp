@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## v1.4.1: minor QOL improvements
+
+### Changed
+- improve help text
+
+### Fixed
+- properly truncate text, otherwise deeply nested trees would lead to log spam
+
+---
+
 ## v1.4.0: unix `cp` syntax - globs, braces and multiple paths!
 
 ```bash
